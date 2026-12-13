@@ -567,7 +567,9 @@ async function sourceState(env) {
 // Never dispatch over a queued, running or already-completed run, so there is one writer.
 const REPO = 'siwaegypt/carrier-radar';
 const WORKFLOW = 'ingest.yml';
-const WATCHDOG_FROM_UTC = 9;   // 09:00 UTC, ninety minutes after the 07:30 primary
+const WATCHDOG_FROM_UTC = 11;  // 11:00 UTC, three and a half hours after the 07:30 primary.
+// On 13 Dec 2026 a delayed scheduled run started 09:15 while the 09:00 watchdog had already
+// dispatched; the second run did nothing but cost 28,843 rows read. Later threshold, same cover.
 const BUSY = ['queued', 'in_progress', 'requested', 'waiting', 'pending'];
 
 function ghHeaders(env) {
