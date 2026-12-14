@@ -1,12 +1,14 @@
 name: carrier-radar feed
 
-# The FMCSA census file updates once a day, around 06:56 UTC. This runs after it and
-# only touches rows it has never enriched. Nothing here costs money: public repo, free
+# The FMCSA census file updates once a day, but not at a fixed hour: observed publishes were
+# 11 Dec 07:00, 12 Dec 23:39 and 14 Dec 08:58 UTC, all at or after the old 07:30 cron, which
+# meant the daily run usually read the previous file. 12:00 UTC is after every publish seen so
+# far. Only rows never enriched are touched. Nothing here costs money: public repo, free
 # runners, free D1 writes inside the daily allowance.
 
 on:
   schedule:
-    - cron: '30 7 * * *'
+    - cron: '0 12 * * *'
   workflow_dispatch:
     inputs:
       limit:

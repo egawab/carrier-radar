@@ -567,9 +567,11 @@ async function sourceState(env) {
 // Never dispatch over a queued, running or already-completed run, so there is one writer.
 const REPO = 'siwaegypt/carrier-radar';
 const WORKFLOW = 'ingest.yml';
-const WATCHDOG_FROM_UTC = 11;  // 11:00 UTC, three and a half hours after the 07:30 primary.
-// On 13 Dec 2026 a delayed scheduled run started 09:15 while the 09:00 watchdog had already
-// dispatched; the second run did nothing but cost 28,843 rows read. Later threshold, same cover.
+const WATCHDOG_FROM_UTC = 13;  // 13:00 UTC, an hour after the 12:00 primary.
+// The primary moved to 12:00 UTC because the census publishes between 07:00 and 09:00 UTC and
+// the old 07:30 run usually read the previous file. An hour of slack covers GitHub's usual
+// delay; a genuinely dropped day is still dispatched. On 13 Dec 2026 a delayed scheduled run
+// and a 09:00 dispatch both fired, so the slack is deliberate rather than tight.
 const BUSY = ['queued', 'in_progress', 'requested', 'waiting', 'pending'];
 
 function ghHeaders(env) {
