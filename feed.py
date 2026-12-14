@@ -102,6 +102,9 @@ def chunks(seq, n):
 # ---------------------------------------------------------------- source
 
 def census_window(cutoff):
+    """The rolling window. A throttled or failed page is retried with backoff and then raised:
+    on 2026-12-14 a 429 from the census API was read as an empty window and the run reported
+    '0 rows, nothing to enrich' when 2,072 rows were sitting in that window."""
     out = []
     offset = 0
     while True:
@@ -113,8 +116,22 @@ def census_window(cutoff):
             '$offset': str(offset),
         }
         url = CENSUS + '?' + urllib.parse.urlencode(params)
-        got = http(url, timeout=60, maxbytes=8_000_000)
-        page = json.loads(got['body']) if got['body'] else []
+        page, got = None, None
+        for attempt in range(5):
+            got = http(url, timeout=60, maxbytes=8_000_000)
+            if got['status'] == 200:
+                try:
+                    data = json.loads(got['body'] or '[]')
+                except ValueError:
+                    data = None
+                if isinstance(data, list):
+                    page = data
+                    break
+            time.sleep(min(60, 5 * (attempt + 1) ** 2))
+        if page is None:
+            raise RuntimeError(
+                f'census window fetch failed at offset {offset}: '
+                f'status {got.get("status") if got else "?"} {got.get("err", "") if got else ""}')
         out.extend(page)
         if len(page) < 1000:
             break
@@ -522,6 +539,10 @@ def main():
 
     known = {str(r['dot']) for r in d1(
         f"SELECT dot FROM carriers WHERE enriched_at IS NOT NULL AND add_date >= '{cutoff}'")}
+    if not window and known:
+        raise RuntimeError(
+            f'window is empty but D1 already holds {len(known)} enriched rows for it: '
+            'the source answered with nothing, which is a fetch problem, not a quiet day')
 
     # the carried-over cohort goes first, before anything from the new window
     carried, missing = [], []
